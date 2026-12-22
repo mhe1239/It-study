@@ -1,0 +1,124 @@
+{
+  "files": {
+    "README.md": [
+      "README__000",
+      "README__001",
+      "README__002",
+      "README__003",
+      "README__004",
+      "README__005",
+      "README__006",
+      "README__007",
+      "README__008",
+      "README__009",
+      "README__010",
+      "README__011",
+      "README__012"
+    ],
+    "CONTRIBUTING.md": [
+      "CONTRIBUTING__000",
+      "CONTRIBUTING__001"
+    ],
+    "CODE_OF_CONDUCT.md": [
+      "CODE_OF_CONDUCT__000"
+    ]
+  },
+  "chunks": {
+    "README__000": {
+      "file": "README.md",
+      "status": "done",
+      "attempts": 2,
+      "error": ""
+    },
+    "README__001": {
+      "file": "README.md",
+      "status": "done",
+      "attempts": 1,
+      "error": ""
+    },
+    "README__002": {
+      "file": "README.md",
+      "status": "done",
+      "attempts": 1,
+      "error": ""
+    },
+    "README__003": {
+      "file": "README.md",
+      "status": "done",
+      "attempts": 1,
+      "error": ""
+    },
+    "README__004": {
+      "file": "README.md",
+      "status": "done",
+      "attempts": 1,
+      "error": ""
+    },
+    "README__005": {
+      "file": "README.md",
+      "status": "done",
+      "attempts": 1,
+      "error": ""
+    },
+    "README__006": {
+      "file": "README.md",
+      "status": "failed",
+      "attempts": 2,
+      "error": "untranslated line 5"
+    },
+    "README__007": {
+      "file": "README.md",
+      "status": "done",
+      "attempts": 1,
+      "error": ""
+    },
+    "README__008": {
+      "file": "README.md",
+      "status": "done",
+      "attempts": 1,
+      "error": ""
+    },
+    "README__009": {
+      "file": "README.md",
+      "status": "done",
+      "attempts": 1,
+      "error": ""
+    },
+    "README__010": {
+      "file": "README.md",
+      "status": "done",
+      "attempts": 1,
+      "error": ""
+    },
+    "README__011": {
+      "file": "README.md",
+      "status": "done",
+      "attempts": 1,
+      "error": ""
+    },
+    "README__012": {
+      "file": "README.md",
+      "status": "failed",
+      "attempts": 2,
+      "error": "untranslated line 9"
+    },
+    "CONTRIBUTING__000": {
+      "file": "CONTRIBUTING.md",
+      "status": "failed",
+      "attempts": 2,
+      "error": "untranslated line 32"
+    },
+    "CONTRIBUTING__001": {
+      "file": "CONTRIBUTING.md",
+      "status": "done",
+      "attempts": 1,
+      "error": ""
+    },
+    "CODE_OF_CONDUCT__000": {
+      "file": "CODE_OF_CONDUCT.md",
+      "status": "done",
+      "attempts": 1,
+      "error": ""
+    }
+  }
+}

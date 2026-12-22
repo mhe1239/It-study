@@ -62,9 +62,9 @@
     },
     "README__006": {
       "file": "README.md",
-      "status": "failed",
+      "status": "done",
       "attempts": 2,
-      "error": "untranslated line 5"
+      "error": ""
     },
     "README__007": {
       "file": "README.md",
@@ -98,15 +98,15 @@
     },
     "README__012": {
       "file": "README.md",
-      "status": "failed",
+      "status": "done",
       "attempts": 2,
-      "error": "untranslated line 9"
+      "error": ""
     },
     "CONTRIBUTING__000": {
       "file": "CONTRIBUTING.md",
-      "status": "failed",
+      "status": "done",
       "attempts": 2,
-      "error": "untranslated line 32"
+      "error": ""
     },
     "CONTRIBUTING__001": {
       "file": "CONTRIBUTING.md",

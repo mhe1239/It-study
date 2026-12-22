@@ -265,7 +265,8 @@ def verify_texts(source_text: str, translation_text: str) -> tuple[bool, str]:
             continue
         if HANGUL_RE.search(translation_line):
             continue
-        if len(ASCII_WORD_RE.findall(translation_line)) < 5:
+        prose = re.sub(r'`[^`]*`|\[[^\]]*\]\([^)]*\)', ' ', translation_line)  # code spans and link names are not prose
+        if len(ASCII_WORD_RE.findall(prose)) < 5:
             continue
         if is_exempt_unchanged_line(translation_line):
             continue

@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 0. 기초 | 요청 한 번의 경로 | Linux, TCP/IP, DNS, HTTP/TLS, 포트 | 브라우저에서 서버까지의 경로를 그리고 `curl`, `ss`, `dig`로 확인 |
 | [1. 단일 서버](../labs/01-single-server/README.md) | Nginx → 앱 → DB | reverse proxy, systemd, 로그, 백업 | 앱이 죽어도 자동 복구되고, DB 백업을 실제로 복원 |
-| 2. 컨테이너 | Docker Compose로 분리 | 이미지, 네트워크, 볼륨, 설정 분리 | 명령 하나로 전체를 재현 |
+| [2. 컨테이너](../labs/02-compose/README.md) | Docker Compose로 분리 | 이미지, 네트워크, 볼륨, 설정 분리 | 명령 하나로 전체를 재현 |
 | 3. 확장·가용성 | LB → 앱 N대 → DB/캐시 | stateless, 헬스체크, 단일 장애점(SPOF) | 앱 1대를 꺼도 서비스 유지 |
 | 4. 클라우드 + IaC | VPC, public/private subnet, 관리형 DB | 네트워크 설계, IAM, 비용, Terraform | `destroy` 후 `apply`로 똑같이 복구 |
 | 5. 배포 자동화 | CI/CD 파이프라인 | 테스트, 이미지 레지스트리, 롤백 | push로 배포되고, 실패한 배포를 롤백 |

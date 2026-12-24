@@ -1,0 +1,12 @@
+[Unit]
+Description=Notes API
+After=network.target postgresql.service
+
+[Service]
+User=notes
+ExecStart=/usr/bin/python3 /opt/notes-api/app.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,39 @@
+#!/bin/bash
+# 서버가 처음 켜질 때 root로 한 번 실행된다. 로그: /var/log/cloud-init-output.log
+set -euxo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+for i in 1 2 3 4 5; do
+    apt-get update && apt-get install -y python3-psycopg python3-boto3 && break
+    [ "$i" -lt 5 ] || exit 1
+    sleep 10
+done
+
+useradd --system --no-create-home --shell /usr/sbin/nologin notes
+mkdir -p /opt/notes-api
+cat > /opt/notes-api/app.py <<'APP_PY_END'
+${app}
+APP_PY_END
+
+cat > /etc/systemd/system/notes-api.service <<'UNIT_END'
+[Unit]
+Description=Notes API
+Wants=network-online.target
+After=network-online.target
+# DB가 늦게 준비돼도 포기하지 않고 계속 다시 시작한다
+StartLimitIntervalSec=0
+
+[Service]
+User=notes
+Environment=PGHOST=${db_host} PGUSER=notes PGDATABASE=notes PGSSLMODE=require
+Environment=DB_SECRET_ARN=${secret_arn} AWS_DEFAULT_REGION=ap-northeast-2
+ExecStart=/usr/bin/python3 -u /opt/notes-api/app.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT_END
+
+systemctl daemon-reload
+systemctl enable --now notes-api

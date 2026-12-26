@@ -1,0 +1,6 @@
+# state에는 비밀값과 계정 정보가 들어갈 수 있다
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars

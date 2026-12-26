@@ -1,0 +1,76 @@
+name: notes-ha
+
+services:
+  lb:
+    image: nginx:1.28-alpine
+    ports:
+      - "127.0.0.1:8082:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [front]
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    build: .
+    init: true # Python이 PID 1이면 종료 신호를 무시한다
+    deploy:
+      replicas: 3
+    environment:
+      VISITS_STORE: ${VISITS_STORE:-memory}
+      PGHOST: db
+      PGUSER: notes
+      PGDATABASE: notes
+      PGPASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD를 설정하세요}
+    networks: [front, back]
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    healthcheck:
+      # /health가 아니라 /live: DB 장애를 앱 장애로 판단하지 않게 한다
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/live', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+  cache:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", ""] # 디스크에 저장하지 않는다. 다시 시작하면 값이 사라진다
+    networks: [back]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: notes
+      POSTGRES_DB: notes
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD를 설정하세요}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # 데이터 볼륨이 비어 있는 첫 실행에만 적용된다
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    networks: [back]
+    healthcheck:
+      # -h: 초기화용 임시 서버(socket 전용)를 준비 완료로 착각하지 않게 한다
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "notes"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+
+networks:
+  front:
+  back:
+
+volumes:
+  db-data:

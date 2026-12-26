@@ -12,4 +12,4 @@
 
 ## 참고
 - 검증기는 오탐을 줄이도록 완화됨 (커밋 `dad8428`)
-- 작업 지시 원문: `../handoff.md`
+- 작업 지시 원문: `../note/awesome-devops-platform-ko-handoff.md`

@@ -2,7 +2,7 @@
 
 새 세션에서 다음 단계의 실습 가이드를 만들 때 읽는다. 1~4단계에서 반복해 굳어진 규칙만 적었다. 단계별 주제와 넘어가는 기준은 [로드맵](infra-roadmap.md), 커밋·푸시·보고 규칙은 [AGENTS.md](../../AGENTS.md)를 따른다.
 
-기준일: 2026-12-26 · 완료: [1단계](../labs/01-single-server/README.md), [2단계](../labs/02-compose/README.md), [3단계](../labs/03-availability/README.md), [4단계](../labs/04-cloud-iac/README.md)(가이드 작성, 실제 AWS `apply`는 미확인) · 다음: 5단계
+기준일: 2026-12-27 · 완료: [1단계](../labs/01-single-server/README.md), [2단계](../labs/02-compose/README.md), [3단계](../labs/03-availability/README.md), [4단계](../labs/04-cloud-iac/README.md)(가이드 작성, 실제 AWS `apply`는 미확인), [5단계](../labs/05-cicd/README.md)(GitHub 러너 배포는 미확인) · 다음: 6단계
 
 ## 시작 순서
 
@@ -14,7 +14,7 @@
 
 - **같은 메모 앱을 쓴다.** 앱 코드는 제공하고, 이번 단계에 필요한 만큼만 고친다. 학습 대상은 코드가 아니라 구조다.
 - **폴더:** `DevOps/labs/NN-이름/`. 앞 단계 파일을 복사해 독립적으로 실행되게 하고, 앞 단계 폴더는 고치지 않는다.
-- **앞 단계와 함께 켤 수 있게 한다.** 로컬 포트는 겹치지 않게 하고(사용 중: 80, 8000, 8080, 8082) `127.0.0.1`에만 연다. Compose 프로젝트 이름과 볼륨도 나눈다.
+- **앞 단계와 함께 켤 수 있게 한다.** 로컬 포트는 겹치지 않게 하고(사용 중: 80, 8000, 8080, 8082, 8083, 5005) `127.0.0.1`에만 연다. Compose 프로젝트 이름과 볼륨도 나눈다.
 - **`check.sh`:** 전체 경로를 상태 코드로 확인하고, 실패하면 0이 아닌 값으로 끝난다.
 - **비밀값:** `.env.example`만 커밋하고 `.env`는 `.gitignore`에 넣는다.
 - **`.gitattributes`:** `* text eol=lf`. 없으면 Windows에서 CRLF로 바뀌어 Linux 스크립트와 설정이 깨질 수 있다.
@@ -53,6 +53,8 @@ README는 다음 순서를 따른다.
 | 앱이 여러 대인데 배포 중 502 | Compose가 거의 동시에 교체한다. 3단계 `deploy.sh`처럼 순서대로 바꾼다 |
 | Git Bash에서 한글 메모가 400 | Windows `curl`의 인코딩 문제로 보인다. UTF-8 파일을 `--data-binary @파일`로 보낸다 |
 | Git Bash에서 `/run` 같은 경로가 바뀜 | `MSYS_NO_PATHCONV=1`을 쓴다 |
+| 새 앱이 실패했는데 옛 앱까지 지움 | `docker compose ps -q`는 ID를 줄바꿈으로 나눈다. 공백 기준 `case` 비교가 맞지 않았다. `grep -qx`로 비교한다(5단계) |
+| 저장소를 끈 뒤 옛 태그로 되돌리기 실패 | 이미지가 PC에 있어도 `deploy.sh`가 먼저 받는다. 저장소도 배포의 단일 장애점이다(5단계 실험 E) |
 | AWS Free 플랜에서 RDS 생성 실패(`FreeTierRestrictionError`) | 백업 보관 기간과 사양 제한 때문이다(다른 사용자 사례, 직접 겪지는 않음). micro와 보관 0~1일을 쓴다 |
 
 ## 단계별 확인 사항

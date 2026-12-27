@@ -1,0 +1,14 @@
+# 이미지 저장소. 앱과 따로 켜고 끈다.
+name: notes-registry
+
+services:
+  registry:
+    image: registry:2.8.3
+    ports:
+      - "127.0.0.1:5005:5000"
+    volumes:
+      - registry-data:/var/lib/registry
+    restart: unless-stopped
+
+volumes:
+  registry-data:

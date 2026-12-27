@@ -1,0 +1,76 @@
+# 저장소 루트의 .github/workflows/로 복사해야 동작한다
+# self-hosted 러너는 비공개 저장소에서만 쓴다(공개 저장소면 남의 코드가 내 PC에서 돈다)
+name: notes-cd
+
+on:
+  push:
+    branches: [main]
+
+# 실행을 하나씩 차례로 한다. 늦게 끝난 옛 커밋이 새 커밋 배포를 덮어쓰지 않게 한다
+concurrency:
+  group: notes-cd
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: notes-api
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m unittest -v
+
+  build:
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      registry: ${{ steps.img.outputs.registry }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: img
+        # GHCR 이름은 소문자여야 한다
+        run: |
+          echo "registry=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: APP_VERSION=${{ github.sha }}
+          tags: ${{ steps.img.outputs.name }}:${{ github.sha }}
+          # 패키지를 이 저장소에 연결한다. 그래야 deploy 작업의 토큰으로 받을 수 있다
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+  deploy:
+    needs: build
+    runs-on: self-hosted
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: bash deploy.sh "${{ github.sha }}"
+        env:
+          REGISTRY: ${{ needs.build.outputs.registry }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}

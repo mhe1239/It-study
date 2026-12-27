@@ -1,0 +1,117 @@
+name: notes-obs
+
+services:
+  lb:
+    image: nginx:1.28-alpine
+    ports:
+      - "127.0.0.1:8084:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [front]
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    build: .
+    init: true # Python이 PID 1이면 종료 신호를 무시한다
+    deploy:
+      replicas: 3
+    environment:
+      PGHOST: db
+      PGUSER: notes
+      PGDATABASE: notes
+      PGPASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD를 설정하세요}
+    networks: [front, back]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # /health가 아니라 /live: DB 장애를 앱 장애로 판단하지 않게 한다
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/live', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: notes
+      POSTGRES_DB: notes
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD를 설정하세요}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # 데이터 볼륨이 비어 있는 첫 실행에만 적용된다
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    networks: [back]
+    healthcheck:
+      # -h: 초기화용 임시 서버(socket 전용)를 준비 완료로 착각하지 않게 한다
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "notes"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    # 볼륨이 없어 down 하면 지표가 사라진다
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=1d"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks: [back, mon]
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.6.24
+    # 볼륨이 없어 down 하면 로그가 사라진다
+    # 이미지에 든 기본 설정, 파일 저장소
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    ports:
+      - "127.0.0.1:3100:3100"
+    networks: [mon]
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:v1.23.0
+    command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      # ro여도 Docker API 전체를 쓸 수 있다. 실습용 PC에서만 쓴다.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    # 이 프로젝트의 컨테이너 로그만 모은다
+    environment:
+      PROJECT: ${COMPOSE_PROJECT_NAME:-notes-obs}
+    networks: [mon]
+    depends_on:
+      - loki
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?.env에 GRAFANA_PASSWORD를 설정하세요}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks: [mon]
+    depends_on:
+      - prometheus
+      - loki
+    restart: unless-stopped
+
+networks:
+  front:
+  back:
+  mon:
+
+volumes:
+  db-data:

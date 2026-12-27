@@ -1,0 +1,35 @@
+groups:
+  - name: notes
+    rules:
+      - alert: ApiInstanceDown
+        expr: up{job="api"} == 0
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: 응답하지 않는 앱이 있다
+
+      # 멈춘 앱은 DNS에서 빠져 0이 아니라 사라진다
+      - alert: ApiInstanceMissing
+        expr: count(up{job="api"}) < 3 or absent(up{job="api"})
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: 응답하는 앱이 3대보다 적다
+
+      - alert: HighErrorRate
+        expr: sum(rate(notes_requests_total{status=~"5.."}[1m])) / sum(rate(notes_requests_total[1m])) > 0.05
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: 5xx 오류 비율이 5%를 넘었다
+
+      - alert: SlowNotes
+        expr: histogram_quantile(0.95, sum by (le) (rate(notes_request_seconds_bucket{path="/notes"}[1m]))) > 1
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: /notes 응답 시간 p95가 1초를 넘었다

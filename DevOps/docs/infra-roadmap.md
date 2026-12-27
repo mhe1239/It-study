@@ -10,7 +10,7 @@
 | [3. 확장·가용성](../labs/03-availability/README.md) | LB → 앱 N대 → DB/캐시 | stateless, 헬스체크, 단일 장애점(SPOF) | 앱 1대를 꺼도 서비스 유지 |
 | [4. 클라우드 + IaC](../labs/04-cloud-iac/README.md) | VPC, public/private subnet, 관리형 DB | 네트워크 설계, IAM, 비용, Terraform | `destroy` 후 `apply`로 똑같이 복구 |
 | [5. 배포 자동화](../labs/05-cicd/README.md) | CI/CD 파이프라인 | 테스트, 이미지 레지스트리, 롤백 | push로 배포되고, 실패한 배포를 롤백 |
-| 6. 관측성 | 메트릭·로그·알림 | Prometheus, Grafana, Loki, SLO | 일부러 낸 장애의 원인을 대시보드로 찾기 |
+| [6. 관측성](../labs/06-observability/README.md) | 메트릭·로그·알림 | Prometheus, Grafana, Loki, SLO | 일부러 낸 장애의 원인을 대시보드로 찾기 |
 | 7. Kubernetes | 클러스터 + GitOps | Deployment, Service, Ingress, ArgoCD | 3~6단계 구성을 옮기고 장단점 설명 |
 
 0단계는 따로 끝내려 하지 말고, 1단계를 하다가 막히는 개념부터 채운다.

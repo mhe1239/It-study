@@ -1,0 +1,2 @@
+# Windows에서 CRLF로 바뀌면 Linux에서 설정 파일과 스크립트가 깨진다
+* text eol=lf

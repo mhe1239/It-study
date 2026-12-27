@@ -2,7 +2,7 @@
 
 새 세션에서 다음 단계의 실습 가이드를 만들 때 읽는다. 1~4단계에서 반복해 굳어진 규칙만 적었다. 단계별 주제와 넘어가는 기준은 [로드맵](infra-roadmap.md), 커밋·푸시·보고 규칙은 [AGENTS.md](../../AGENTS.md)를 따른다.
 
-기준일: 2026-12-27 · 완료: [1단계](../labs/01-single-server/README.md), [2단계](../labs/02-compose/README.md), [3단계](../labs/03-availability/README.md), [4단계](../labs/04-cloud-iac/README.md)(가이드 작성, 실제 AWS `apply`는 미확인), [5단계](../labs/05-cicd/README.md)(GitHub 러너 배포는 미확인), [6단계](../labs/06-observability/README.md) · 다음: 7단계
+기준일: 2026-12-27 · 완료: [1단계](../labs/01-single-server/README.md), [2단계](../labs/02-compose/README.md), [3단계](../labs/03-availability/README.md), [4단계](../labs/04-cloud-iac/README.md)(가이드 작성, 실제 AWS `apply`는 미확인), [5단계](../labs/05-cicd/README.md)(GitHub 러너 배포는 미확인), [6단계](../labs/06-observability/README.md), [7단계](../labs/07-kubernetes/README.md)(로컬 kind) · 다음: 없음(로드맵 완료)
 
 ## 시작 순서
 
@@ -14,7 +14,7 @@
 
 - **같은 메모 앱을 쓴다.** 앱 코드는 제공하고, 이번 단계에 필요한 만큼만 고친다. 학습 대상은 코드가 아니라 구조다.
 - **폴더:** `DevOps/labs/NN-이름/`. 앞 단계 파일을 복사해 독립적으로 실행되게 하고, 앞 단계 폴더는 고치지 않는다.
-- **앞 단계와 함께 켤 수 있게 한다.** 로컬 포트는 겹치지 않게 하고(사용 중: 80, 8000, 8080, 8082, 8083, 5005, 8084, 9090, 3100, 3000) `127.0.0.1`에만 연다. Compose 프로젝트 이름과 볼륨도 나눈다.
+- **앞 단계와 함께 켤 수 있게 한다.** 로컬 포트는 겹치지 않게 하고(사용 중: 80, 8000, 8080, 8082, 8083, 5005, 8084, 9090, 3100, 3000, 8085) `127.0.0.1`에만 연다. Compose 프로젝트 이름과 볼륨도 나눈다.
 - **`check.sh`:** 전체 경로를 상태 코드로 확인하고, 실패하면 0이 아닌 값으로 끝난다.
 - **비밀값:** `.env.example`만 커밋하고 `.env`는 `.gitignore`에 넣는다.
 - **`.gitattributes`:** `* text eol=lf`. 없으면 Windows에서 CRLF로 바뀌어 Linux 스크립트와 설정이 깨질 수 있다.
@@ -58,6 +58,10 @@ README는 다음 순서를 따른다.
 | 바인드 마운트한 `nginx.conf`를 고쳤는데 그대로 | `up -d`는 설정 파일 변경으로 컨테이너를 다시 만들지 않는다. `docker compose restart lb` |
 | 장애 중인데 지연 지표가 조용함 | 히스토그램은 끝난 요청만 기록한다. DB 잠금 동안 p95는 그대로였고 LB 로그의 502·504가 먼저 보였다(6단계 실험 D) |
 | 앱 지표의 오류율이 사용자가 본 것보다 낮음 | 헬스체크 `/live`도 요청으로 센다. 사용자 기준 숫자는 LB 로그에서 낸다(6단계 실험 C) |
+| Pod를 교체할 때 요청 몇 건이 연결 실패 | Service에서 빠지는 것과 `SIGTERM`이 동시에 시작된다. `preStop` sleep 5초로 kube-proxy가 목록을 고칠 시간을 준다. 앱의 종료 처리만으로는 막지 못한다(7단계 실험 C) |
+| DB를 껐더니 사용자에게 503이 아니라 연결 실패 | Ready Pod가 하나도 없으면 Service가 보낼 곳이 없다(7단계 실험 D) |
+| liveness를 `/health`로 두면 DB 복구 후에도 늦게 살아남 | 재시작이 반복돼 `CrashLoopBackOff` 대기가 붙는다. liveness에는 DB를 넣지 않는다(7단계 실험 E) |
+| Git Bash에서 kind·kubectl 경로 | winget으로 설치한 kind는 새 터미널을 열어야 `PATH`에 잡힌다. `kubectl patch`의 `/spec/...`는 `MSYS_NO_PATHCONV=1` |
 | alloy가 로그를 모으지 못함 | Compose 프로젝트 이름으로 거른다. `-p`로 바꾸면 `COMPOSE_PROJECT_NAME` 기본값과 어긋난다. 검증은 환경 변수로 이름을 바꾼다 |
 | AWS Free 플랜에서 RDS 생성 실패(`FreeTierRestrictionError`) | 백업 보관 기간과 사양 제한 때문이다(다른 사용자 사례, 직접 겪지는 않음). micro와 보관 0~1일을 쓴다 |
 

@@ -1,0 +1,47 @@
+# 클러스터 입구. 플랫폼 쪽이 한 번 만들고, 앱 저장소는 HTTPRoute로 여기에 붙는다
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: nodeport
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: NodePort  # kind에는 LoadBalancer가 없다
+        externalTrafficPolicy: Cluster  # 기본값 Local은 Envoy Pod가 있는 노드에서만 받는다. 입구(제어 노드)에는 Envoy가 없다
+        patch:
+          type: StrategicMerge
+          value:
+            spec:
+              ports:
+                - port: 80
+                  nodePort: 30086  # kind.yaml이 127.0.0.1:8086으로 연다
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: envoy
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: nodeport
+    namespace: envoy-gateway-system
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: web
+  namespace: envoy-gateway-system
+spec:
+  gatewayClassName: envoy
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: All  # notes 네임스페이스의 HTTPRoute가 붙을 수 있게 한다

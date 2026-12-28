@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes-api-canary
+  namespace: notes
+spec:
+  replicas: 1  # 받는 비율은 Pod 수가 아니라 route.yaml의 weight가 정한다
+  selector:
+    matchLabels:
+      app: notes-api
+      track: canary
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0  # 새 Pod를 하나 먼저 띄운 뒤 기존 Pod를 내려 가용 수를 유지한다
+  template:
+    metadata:
+      labels:
+        app: notes-api
+        track: canary
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: api
+          image: notes-api:v2
+          imagePullPolicy: IfNotPresent  # kind load로 넣은 이미지를 쓴다
+          ports:
+            - containerPort: 8000
+          env:
+            - name: PGHOST
+              value: db
+            - name: PGUSER
+              value: notes
+            - name: PGDATABASE
+              value: notes
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: notes-db
+                  key: DB_PASSWORD
+          livenessProbe:
+            httpGet:
+              path: /live
+              port: 8000
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 3  # 실패하면 컨테이너를 다시 시작한다. DB는 보지 않는다
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 2
+            timeoutSeconds: 2
+            failureThreshold: 2  # 실패하면 Service에서 뺀다. 다시 시작하지는 않는다
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5  # Service 목록에서 빠지는 동안 새 요청을 계속 받는다
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes-api-canary
+  namespace: notes
+spec:
+  selector:
+    app: notes-api
+    track: canary
+  ports:
+    - port: 80
+      targetPort: 8000

@@ -1,0 +1,12 @@
+# Argo CD가 이 폴더를 kustomize로 그린다. 비밀값(Secret notes-db)은 저장소에 넣지 않고 따로 만든다
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: notes
+resources:
+  - db.yaml
+  - api.yaml
+  - route.yaml
+configMapGenerator:
+  - name: notes-schema
+    files:
+      - schema.sql

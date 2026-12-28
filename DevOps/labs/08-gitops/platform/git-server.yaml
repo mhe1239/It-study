@@ -1,0 +1,75 @@
+# 클러스터 안의 작은 Git 서버. Argo CD가 읽고, 내 PC는 127.0.0.1:8088로 push한다
+# 인증이 없다(누구나 push). 127.0.0.1에만 열어 둔 실습용이다
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: git
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: repos
+  namespace: git
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: git
+  namespace: git
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate  # 디스크(RWO)를 한 Pod만 쓴다
+  selector:
+    matchLabels:
+      app: git
+  template:
+    metadata:
+      labels:
+        app: git
+    spec:
+      containers:
+        - name: git
+          image: notes-git:v1  # git-server/Dockerfile로 만들어 kind에 넣는다
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -e
+              test -d /srv/git/notes.git || git init --bare -b main /srv/git/notes.git
+              exec git daemon --reuseaddr --base-path=/srv/git --export-all --enable=receive-pack /srv/git
+          ports:
+            - containerPort: 9418
+          volumeMounts:
+            - name: repos
+              mountPath: /srv/git
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 128Mi
+      volumes:
+        - name: repos
+          persistentVolumeClaim:
+            claimName: repos
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: git
+  namespace: git
+spec:
+  type: NodePort
+  selector:
+    app: git
+  ports:
+    - port: 9418
+      targetPort: 9418
+      nodePort: 30088
